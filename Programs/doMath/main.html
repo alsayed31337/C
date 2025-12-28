@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>WebAssembly Example</title>
+</head>
+<body>
+    <h1>WebAssembly Standalone Module Example</h1>
+    <p>Check the console for the result of <code>plus(3, 4)</code>.</p>
+    <script>
+        function readLexer(buffer, lexerPointer) {
+            const lexerOffsets = {
+                content: 0,
+                content_len: 4, // Assuming 32-bit pointers
+                cursor: 8,
+                line: 12,
+                bol: 16
+            };
+
+            const lexerSize = 24
+            const lexerData = new DataView(buffer, lexerPointer, lexerSize)
+
+            // Read the content pointer
+            const contentAddr = lexerData.getUint32(lexerOffsets.content, true);
+            const contentLength = lexerData.getInt32(lexerOffsets.content_len, true);
+
+            // Read the content string from memory
+            const contentBytes = new Uint8Array(buffer, contentAddr, contentLength);
+            const contentString = new TextDecoder().decode(contentBytes);
+
+            // Read other fields
+            let cursor = lexerData.getInt32(lexerOffsets.cursor, true);
+            let line = lexerData.getInt32(lexerOffsets.line, true);
+            let bol = lexerData.getInt32(lexerOffsets.bol, true);
+
+            return {"content": contentString, "content_len": contentLength, "cursor": cursor, "line": line, "bol": bol}
+        }
+
+        function readToken() {
+            
+        }
+
+        function readTokenArray() {
+            
+        }
+// doMath() {
+//     // MathJax parses: - Math Types 
+//     // (AsciiMathML) https://asciimath.org/
+//     // (MathML) https://developer.mozilla.org/en-US/docs/Web/MathML/Element/math (https://danielscully.uk/projects/mathml-guide/gettingstarted.php)
+//     // (Latex) https://www.latex-project.org/help/documentation/amsldoc.pdf
+
+//     // alert(this.math)
+//     try {
+//       this.addMessage(true, this.math)
+//       console.log(this.math)
+//       const lexer = new MathLexer(this.math);
+//       console.log(lexer)
+//       const parser = new MathParser(lexer);
+//       console.log(parser)
+//       this.addMessage(false, String(parser.parse()))
+//     } catch (error) {
+//       if (typeof error === "string") {
+//         this.addMessage(false, "Error: " + error.toUpperCase())
+//       } else if (error instanceof Error) {
+//         this.addMessage(false, "Error: " + error.message)
+//       }
+//     }
+
+//   }
+
+        let buffer;
+        // Fetch and instantiate the WebAssembly module
+        fetch('main.wasm').then(response =>
+            response.arrayBuffer()
+        ).then(bytes =>
+            WebAssembly.instantiate(bytes, {
+                env: {
+                    output: function(content) {
+                        const message = UTF8ToString(new Uint8Array(buffer), content);
+                        console.log(message)
+                    },
+                    outputChar: function(content) {
+                        console.log(content)
+                    },
+                    outputLen: function(content, len) {
+                        const message = UTF8ToString(new Uint8Array(buffer), content);
+                        console.log(message.substring(0, len))
+                    }
+                }
+            })
+        ).then(results => {
+            const instance = results.instance;
+            const exports = instance.exports
+            const memory = exports.memory;
+            buffer = memory.buffer
+
+            const lexerPointer = instance.exports.lexer();
+            console.log('Result of lexer():', readLexer(buffer, lexerPointer));
+
+            const parser = instance.exports.parser();
+            console.log('Result of parser():', parser);
+
+        }).catch(console.error);
+
+        function UTF8ToString(u8Array, idx) {
+            let endPtr = idx;
+            let str = '';
+            while (u8Array[endPtr]) {
+                str += String.fromCharCode(u8Array[endPtr++]);
+            }
+            return decodeURIComponent(escape(str));
+        }
+
+    </script>
+</body>
+</html>

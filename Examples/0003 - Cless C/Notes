@@ -1,0 +1,8 @@
+Compile
+gcc -nostdlib -nostartfiles -no-pie main.c -o main
+
+-nostdlib: Do not use the standard system startup files or libraries. This is necessary because we're not using the standard C library.
+-nostartfiles: Do not use the standard system startup files when linking the program. This option omits crt1.o and values-Xa.o which are normally used to set up the environment for programs using the standard library.
+-no-pie: Produce a non-Position Independent Executable. This is sometimes required because the _start entry point might not be correctly recognized in a PIE.
+
+Instead of using libC (Standard C Library) using assembly/syscall (x64)
